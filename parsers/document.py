@@ -1,4 +1,5 @@
 import logging
+import re
 import uuid
 from collections.abc import Callable
 from functools import lru_cache
@@ -10,7 +11,7 @@ import pymupdf
 from docling.datamodel.base_models import ConversionStatus, DocumentStream, InputFormat
 from docling.datamodel.pipeline_options import OcrMode, PdfPipelineOptions, TesseractCliOcrOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption, WordFormatOption
-from docling_core.types.doc import DocItemLabel, PictureItem, SectionHeaderItem, TableItem, TextItem, TitleItem
+from docling_core.types.doc import PictureItem, SectionHeaderItem, TableItem, TextItem, TitleItem
 
 from app.models import VISUAL_TYPES, Element
 from app.settings import Settings
@@ -25,6 +26,8 @@ MIN_CLASS_CONFIDENCE = 0.5
 CHARTS = {"bar_chart", "box_plot", "line_chart", "pie_chart", "scatter_plot", "other_chart", "heatmap", "scatter_chart",
           "stacked_bar_chart"}
 DIAGRAMS = {"flow_chart", "engineering_drawing", "electrical_diagram", "cad_drawing"}
+# "Table 3: Costs" and "Table 3." start a caption; "Table 3 shows that" is prose.
+_CAPTION_START = re.compile(r"\s*[A-Za-z]+\.?\s*[\w.\-]*\w\s*([.:|–—-]|$)")
 DECORATION = {"icon", "logo", "bar_code", "qr_code", "signature", "stamp"}
 
 
@@ -99,11 +102,12 @@ class DocumentParser:
 
 
 class _Reader:
-    """Turns Docling documents into elements. Sections continue across batches."""
+    """Turns Docling documents into elements. Captions and sections are resolved once all batches are read."""
 
     def __init__(self, doc_id: str, crops_dir: Path, tesseract: str):
         self.doc_id, self.crops_dir, self.tesseract = doc_id, crops_dir, tesseract
-        self.sections, self.elements = SectionTracker(), []
+        self.elements: list[Element] = []
+        self.levels: dict[str, int] = {}  # heading levels by element ID
 
     def read(self, document, pdf: pymupdf.Document | None) -> None:
         linked = {ref.cref for item in (*document.tables, *document.pictures) for ref in item.captions}
@@ -112,9 +116,8 @@ class _Reader:
                 continue
             page, bbox = self._place(item, document)
             if isinstance(item, (SectionHeaderItem, TitleItem)):
-                level = item.level if isinstance(item, SectionHeaderItem) else 1
-                self.sections.heading(item.text, level)
                 self._add("heading", page, bbox, text=item.text)
+                self.levels[self.elements[-1].id] = item.level if isinstance(item, SectionHeaderItem) else 1
             elif isinstance(item, TableItem):
                 caption = item.caption_text(document)
                 self._add("table", page, bbox, caption=caption, table=from_docling(item.data, caption), pdf=pdf)
@@ -122,7 +125,7 @@ class _Reader:
                 if kind := visual_type(item):
                     self._add(kind, page, bbox, caption=item.caption_text(document), pdf=pdf)
             elif isinstance(item, TextItem) and item.text.strip():
-                self._add("text", page, bbox, text=item.text, caption=item.text if item.label == DocItemLabel.CAPTION else "")
+                self._add("text", page, bbox, text=item.text)
 
     @staticmethod
     def _place(item, document):
@@ -134,7 +137,7 @@ class _Reader:
 
     def _add(self, kind: str, page, bbox, pdf=None, **fields) -> None:
         element = Element(id=uuid.uuid4().hex, doc_id=self.doc_id, type=kind, page=page, bbox=bbox,
-                          section=self.sections.path, order=len(self.elements), **fields)
+                          order=len(self.elements), **fields)
         if pdf and page and bbox:
             name = f"{element.id}.png"
             if crop(pdf[page - 1], bbox, self.crops_dir / name):
@@ -146,23 +149,56 @@ class _Reader:
         self.elements.append(element)
 
     def finish(self) -> list[Element]:
-        """Attach captions the layout model missed, labels, units and nearby text."""
-        used = set()
+        """Attach captions the layout model missed, then labels, units, nearby text and sections."""
+        used: set[str] = set()
         for index, element in enumerate(self.elements):
             if element.type not in ("table", *VISUAL_TYPES):
                 continue
-            around = [self.elements[i] for i in (index - 1, index + 1) if 0 <= i < len(self.elements)]
-            around = [e for e in around if e.type == "text" and e.page == element.page]
+            before = self._text_before(index)
+            after = [e for e in self.elements[index + 1:index + 2] if e.type == "text" and e.page == element.page]
             if not element.caption:
-                wanted = ("table",) if element.type == "table" else ("figure", "chart", "exhibit", "diagram")
-                for neighbour in around:
-                    if neighbour.id not in used and (parse_label(neighbour.text).split(" ")[0] in wanted
-                                                     and len(neighbour.text) < 300):
-                        element.caption = neighbour.text
-                        used.add(neighbour.id)
-                        break
+                caption = self._caption(element, before, after, used)
+                element.caption = " ".join(e.text for e in caption)
+                used.update(e.id for e in caption)
+            if not element.caption and parse_label(element.text):
+                element.caption = element.text[:160]  # the crop itself contains the caption
             element.label = parse_label(element.caption)
-            element.nearby_text = "\n".join(e.text for e in around if e.id not in used)
+            element.nearby_text = "\n".join(e.text for e in (*before[-2:], *after) if e.id not in used)
             if element.table and not element.table.unit:
                 element.table.unit = find_unit(element.caption) or find_unit(element.nearby_text)
-        return [e for e in self.elements if e.id not in used]
+
+        sections, kept = SectionTracker(), []
+        for element in self.elements:
+            if element.id in used:
+                continue
+            if element.type == "heading":
+                sections.heading(element.text, self.levels.get(element.id, 1))
+            element.section = sections.path
+            kept.append(element)
+        return kept
+
+    def _text_before(self, index: int) -> list[Element]:
+        """Up to five text elements directly above, on the same page and after any other table or visual."""
+        found = []
+        for element in reversed(self.elements[max(0, index - 5):index]):
+            if element.type not in ("text", "heading") or element.page != self.elements[index].page:
+                break
+            found.insert(0, element)
+        return found
+
+    @staticmethod
+    def _caption(element: Element, before: list[Element], after: list[Element], used: set[str]) -> list[Element]:
+        """The elements that form a caption: one line, or a label such as "Table 1." followed by its title."""
+        kinds = ("table",) if element.type == "table" else ("figure", "chart", "exhibit", "diagram")
+
+        def starts_caption(candidate: Element) -> bool:
+            return (candidate.id not in used and len(candidate.text) < 300
+                    and parse_label(candidate.text).split(" ")[0] in kinds
+                    and bool(_CAPTION_START.match(candidate.text)))
+
+        for position in range(len(before) - 1, -1, -1):
+            if starts_caption(before[position]):
+                only_label = len(before[position].text) <= 15
+                title = before[position + 1:position + 2] if only_label else []
+                return [before[position], *(e for e in title if not e.text.startswith("("))]
+        return [e for e in after if starts_caption(e)]

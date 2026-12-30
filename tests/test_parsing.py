@@ -7,7 +7,8 @@ from app.models import VISUAL_TYPES
 from evaluation.make_docs import COMPANIES, build_pdf, facts, scan, tables
 from extraction.tables import grid
 from ocr.tesseract import needs_ocr
-from parsers.document import DocumentParser
+from parsers.document import DocumentParser, _Reader
+from tests.test_tables import make_table
 
 
 def test_scan_detection(make_pdf):
@@ -41,6 +42,44 @@ def test_unreadable_document_fails(settings, tmp_path, make_pdf, monkeypatch):
     monkeypatch.setattr(DocumentParser, "_convert", lambda *a: (_ for _ in ()).throw(ValueError("broken")))
     with pytest.raises(ValueError, match="No page could be read.*broken"):
         DocumentParser(settings).parse("d", tmp_path / "source", tmp_path, True, lambda *a: None)
+
+
+def assemble(tmp_path, *items):
+    """Run caption matching on (type, text) items of one page. Tables and visuals have no caption yet."""
+    reader = _Reader("d", tmp_path, "tesseract")
+    for kind, text in items:
+        table = make_table([["a", "b"], ["c", "1"]]) if kind == "table" else None
+        reader._add(kind, 1, (0, 0, 9, 9), text=text, table=table)
+    return reader.finish()
+
+
+def test_label_title_and_subtitle_above_the_table(tmp_path):
+    elements = assemble(
+        tmp_path, ("heading", "1 Results"), ("text", "Some prose."), ("heading", "Table A-1."),
+        ("heading", "People by coverage"), ("text", "(Numbers in thousands. Margins of error in thousands.)"),
+        ("table", ""), ("text", "Prose after the table."))
+    table = next(e for e in elements if e.type == "table")
+    assert (table.label, table.caption) == ("table a-1", "Table A-1. People by coverage")
+    assert table.table.unit == "thousand"
+    assert table.section == elements[-1].section == ["1 Results"], "a caption is not a section"
+    assert "People by coverage" not in [e.text for e in elements]
+
+
+def test_captions_below_figures_are_not_shifted(tmp_path):
+    elements = assemble(tmp_path, ("chart", "10 20"), ("text", "Figure 1: Orders"), ("chart", "30 40"),
+                        ("text", "Figure 2: Customers"), ("image", "50"), ("text", "Plain text"))
+    assert [e.caption for e in elements if e.type != "text"] == ["Figure 1: Orders", "Figure 2: Customers", ""]
+
+
+def test_caption_inside_the_crop_is_used(tmp_path):
+    chart, = assemble(tmp_path, ("chart", "Figure 4. Percentage of children without coverage 5.4 5.8"))
+    assert chart.label == "figure 4"
+
+
+def test_prose_that_mentions_a_table_is_not_a_caption(tmp_path):
+    elements = assemble(tmp_path, ("text", "Table 3 shows that costs fell."), ("text", "They fell again."), ("table", ""))
+    assert elements[-1].caption == ""
+    assert len(elements) == 3
 
 
 @pytest.fixture(scope="module")
