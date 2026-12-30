@@ -74,9 +74,11 @@ class LLM:
 
     def _call(self, content: list[dict], schema: type[T]) -> T:
         quota = False
-        for name in filter(None, (self.settings.llm_model, self.settings.llm_fallback_model)):
+        names = [name for name in (self.settings.llm_model, self.settings.llm_fallback_model) if name]
+        for name in names:
             model = self._factory(name).with_structured_output(schema)
-            for delay in (*RETRY_DELAYS, None):
+            # Someone is waiting: a busy model gets one quick retry when there is another to try.
+            for delay in (*(RETRY_DELAYS if name == names[-1] else RETRY_DELAYS[:1]), None):
                 try:
                     result = model.invoke([HumanMessage(content)])
                     if result is None:

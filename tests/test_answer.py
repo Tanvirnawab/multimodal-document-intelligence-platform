@@ -134,6 +134,13 @@ def test_temporary_error_is_retried(ask):
     assert ask("Table 1?", ApiError(503), {"answer": "4,200 million [1]."}).error == ""
 
 
+def test_busy_model_gives_way_to_the_fallback_quickly(ask, model, services):
+    used = []
+    services.llm._factory = lambda name: used.append(name) or model
+    assert ask("Table 1?", ApiError(503), ApiError(503), {"answer": "4,200 million [1]."}).error == ""
+    assert used == [services.settings.llm_model, services.settings.llm_fallback_model]
+
+
 def test_bad_key_is_reported_without_retry(ask, model):
     assert "API key" in ask("Table 1?", ApiError(401)).error
     assert len(model.calls) == 1
