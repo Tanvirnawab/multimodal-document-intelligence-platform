@@ -91,7 +91,8 @@ class LLM:
                     if status in (400, 401, 403):
                         raise ModelUnavailable("The model provider rejected the request. Check the API key and model name.") from error
                     quota = status == 429
-                    if status == 404 or delay is None or (quota and "perday" in str(error).lower()):
+                    slow = status == 504 and name != names[-1]  # a timeout takes minutes; try the other model instead
+                    if status == 404 or slow or delay is None or (quota and "perday" in str(error).lower()):
                         break
                     time.sleep(delay)
         if quota:

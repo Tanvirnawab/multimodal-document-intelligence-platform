@@ -137,10 +137,10 @@ def chat_list() -> None:
 # Answers
 
 def show_answer(answer: dict, key: str) -> None:
-    st.markdown(safe(answer["text"]))
     if answer["error"]:
-        st.warning(answer["error"])
+        st.warning(safe(answer["text"]))
     else:
+        st.markdown(safe(answer["text"]))
         with st.expander(f"Confidence: :{CONFIDENCE[answer['confidence']]}[{answer['confidence']}]"):
             for reason in answer["reasons"]:
                 st.write(safe(f"- {reason}"))

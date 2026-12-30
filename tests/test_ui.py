@@ -116,3 +116,13 @@ def test_model_output_cannot_load_remote_images(ui, make_pdf, model):
     assert not ui.exception
     shown = texts(ui.markdown) + " ".join(b.label for b in ui.button)
     assert "evil.example" in shown and "![" not in shown
+
+
+def test_model_error_is_shown_once_with_the_evidence(ui, make_pdf, model):
+    upload(ui.client, make_pdf("Revenue"))
+    ui.run()
+    model.replies = [PermissionError("401")]
+    ui.chat_input[0].set_value("Revenue?").run()
+    assert not ui.exception
+    assert (texts(ui.markdown) + texts(ui.warning)).count("rejected the request") == 1
+    assert button(ui, "[1]")
