@@ -94,4 +94,4 @@ def test_interrupted_run_continues(tmp_path):
 def test_report_without_answers_says_so(tmp_path):
     (tmp_path / "retrieval.json").write_text(json.dumps({"baseline": {"mrr": {"all": 0.5}}}))
     text = run.report(tmp_path)
-    assert "| baseline | 0.500 |" in text and "not been measured" in text
+    assert "Independence" in text and "| baseline | 0.500 |" in text and "not been measured" in text

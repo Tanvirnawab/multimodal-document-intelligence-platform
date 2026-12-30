@@ -205,7 +205,10 @@ class Answerer:
         text, short = template, reply.short_answer
         for result in results:
             shown = result.display if result.verified else f"(calculation not verified: {result.reason})"
-            text, short = (t.replace(f"{{{result.id}}}", shown) for t in (text, short))
+            # Models often repeat the unit after the placeholder, although the value already includes it.
+            unit = re.search(r"%$|(?:thousand|million|billion)$", result.display) if result.verified else None
+            repeated = r"(?:\s*(?:%|percent\b))?" if unit and unit[0] == "%" else rf"(?:\s*{unit[0]}s?\b)?" if unit else ""
+            text, short = (re.sub(re.escape(f"{{{result.id}}}") + repeated, lambda _: shown, t) for t in (text, short))
         unresolved = re.findall(r"\{+calc\w*\}+", text)
         text = re.sub(r"\{+calc\w*\}+", "(calculation missing)", text)
 

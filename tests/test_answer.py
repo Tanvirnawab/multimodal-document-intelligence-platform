@@ -58,6 +58,22 @@ def test_calculation_is_filled_in_by_python(ask):
     assert answer.citations[0].page == 3
 
 
+@pytest.mark.parametrize("written, shown", [
+    ("{calc1} million euros", "8,100 million euros"), ("{calc1} millions", "8,100 million"), ("{calc1}", "8,100 million"),
+])
+def test_repeated_unit_is_removed(ask, written, shown):
+    total = GROWTH | {"operation": "sum"}
+    answer = ask("Total?", {"answer": f"It was {written} [1].", "short_answer": written, "calculations": [total]}, types=["table"])
+    assert answer.text == f"It was {shown} [1]."
+    assert answer.short_answer == shown
+
+
+@pytest.mark.parametrize("written", ["{calc1}%", "{calc1} percent", "{calc1}"])
+def test_repeated_percent_sign_is_removed(ask, written):
+    answer = ask("Growth?", {"answer": f"It grew {written} [1].", "calculations": [GROWTH]}, types=["table"])
+    assert answer.text == "It grew 7.7% [1]."
+
+
 def test_unverified_calculation_is_stated(ask):
     bad = GROWTH | {"operands": [{"evidence": 1, "row": 2, "col": 1}, {"evidence": 1, "row": 2, "col": 2}]}
     answer = ask("Change?", {"answer": "It grew {calc1} [1].", "calculations": [bad]}, types=["table"])

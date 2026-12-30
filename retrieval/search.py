@@ -6,6 +6,7 @@ from retrieval.index import VectorIndex, make_chunks
 from retrieval.query import Query, analyse
 
 CANDIDATES = 24
+RERANK_K = 5  # small, so that the first places of each order weigh most
 STRONG_IMAGE = 0.35  # CLIP text-to-image cosine; on the tuning set, unrelated charts scored up to 0.33
 
 
@@ -65,7 +66,9 @@ class Retriever:
         keys = list(dict.fromkeys(reserved + fused))
         if self.reranker:
             scores = dict(zip(keys, self.reranker.score(query.text, [chunks[key].text for key in keys])))
-            ranked = sorted(keys, key=lambda key: -scores[key])
+            reranked = sorted(keys, key=lambda key: -scores[key])
+            # The reranker is better at picking the best result, search at not losing any, so both orders count.
+            ranked = [key for key, _ in rrf([reranked, reranked, fused], k=RERANK_K)]
         else:
             scores, ranked = dict.fromkeys(keys, 0.0), fused
         chosen = set(list(dict.fromkeys(reserved + ranked))[:k])

@@ -59,6 +59,14 @@ def test_weak_image_matches_do_not_crowd_out_text(retriever):
     assert all("image" not in hit.sources for hit in hits)
 
 
+def test_reranker_and_search_order_are_combined(retriever):
+    """A page that search ranks first must not vanish because the reranker dislikes it."""
+    retriever.reranker = None
+    first = ids(retriever.search("filler revenue paragraph 7", ["d1"], k=1))[0]
+    retriever.reranker = type("R", (), {"score": lambda self, q, texts: [0.0] + [0.5] * (len(texts) - 1)})()
+    assert first in ids(retriever.search("filler revenue paragraph 7", ["d1"], k=8))
+
+
 def test_every_selected_document_is_represented(retriever):
     hits = retriever.search("filler revenue paragraph", ["d1", "d2"], k=4)
     assert {hit.chunk.doc_id for hit in hits} == {"d1", "d2"}

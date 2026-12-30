@@ -28,7 +28,8 @@ K = 8
 
 JUDGE = """Decide whether every factual claim in the answer is supported by the evidence. Attached images are evidence too.
 Correct arithmetic on supported numbers counts as supported. A statement that information is missing counts as supported
-when the evidence indeed lacks it.
+when the evidence indeed lacks it. First write your working: quote the evidence for each claim, and redo any calculation
+step by step. Rounding is fine. Then decide.
 
 Question: {question}
 Answer: {answer}
@@ -39,6 +40,7 @@ Evidence:
 
 
 class Verdict(BaseModel):
+    working: str
     supported: bool
     unsupported_claims: list[str] = []
 
@@ -185,7 +187,10 @@ def markdown_table(title: str, rows: dict[str, dict]) -> str:
 
 
 def report(folder: Path = RESULTS) -> str:
-    parts = ["# Evaluation results\n", "Written by `python -m evaluation.run report` from the files in this folder.\n"]
+    parts = ["# Evaluation results\n", "Written by `python -m evaluation.run report` from the files in this folder.\n",
+             "Independence: settings were chosen on a separate tuning report. Two changes were prompted by a problem first "
+             "seen on the test set: the OCR engine (scanned tables) and combining the reranker's order with the search "
+             "order. Both were then chosen and checked on the tuning report only.\n"]
     if (folder / "extraction.json").exists():
         parts.append(markdown_table("Extraction", {"value": json.loads((folder / "extraction.json").read_text())}))
     if (folder / "retrieval.json").exists():
@@ -196,7 +201,8 @@ def report(folder: Path = RESULTS) -> str:
     if all(rows.values()):
         shared = {r["id"] for r in rows["baseline"]} & {r["id"] for r in rows["multimodal"]}
         rows = {name: [r for r in items if r["id"] in shared] for name, items in rows.items()}
-        parts.append(f"Answer results cover {len(shared)} questions answered by both systems.\n")
+        models = ", ".join(sorted({r["model"] for items in rows.values() for r in items}))
+        parts.append(f"Answer results cover {len(shared)} questions answered by both systems with {models}.\n")
         for field in ("correct", "faithful", "citation_precision", "citation_recall"):
             parts.append(markdown_table(f"Answers: {field}", {n: metrics.by_category(r, field) for n, r in rows.items()}))
         by_source = {f"{name}, {source}": {"correct": sum(r["correct"] for r in chosen) / len(chosen), "questions": len(chosen)}
