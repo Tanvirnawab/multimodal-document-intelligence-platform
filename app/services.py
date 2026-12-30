@@ -46,6 +46,13 @@ class Services:
 
     def process(self, doc_id: str) -> None:
         """Parse and index one document. Runs in the worker thread."""
+        try:
+            self._process(doc_id)
+        finally:
+            if self.store.get_document(doc_id) is None:  # deleted meanwhile; remove what was written after that
+                self.delete(doc_id)
+
+    def _process(self, doc_id: str) -> None:
         doc, folder, store = self.store.get_document(doc_id), self.folder(doc_id), self.store
         store.clear_content(doc_id)  # an interrupted run may have left part of the content
         self.index.delete(doc_id)
@@ -63,8 +70,6 @@ class Services:
         chunks = make_chunks(elements)
         store.add_chunks(chunks)
         self.index.add(chunks, {e.id: self.crop_path(e) for e in elements if e.crop and e.type in VISUAL_TYPES})
-        if store.get_document(doc_id) is None:  # deleted while this was running
-            self.delete(doc_id)
 
     def delete(self, doc_id: str) -> None:
         self.store.delete_document(doc_id)

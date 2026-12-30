@@ -10,6 +10,7 @@ from app.models import Document
 from app.store import Store
 from ingestion.validate import InvalidUpload, validate
 from ingestion.worker import Worker
+from tests.test_api import wait_until_processed
 
 
 def docx_bytes(extra=b""):
@@ -67,6 +68,7 @@ def test_upload_list_delete(client, settings, make_pdf):
     assert created.status_code == 202
     doc_id = created.json()["id"]
     assert client.get(f"/documents/{doc_id}").json()["pages"] == 1
+    wait_until_processed(client, doc_id)
     assert client.delete(f"/documents/{doc_id}").status_code == 204
     assert client.get(f"/documents/{doc_id}").status_code == 404
     assert not (settings.data_dir / "documents" / doc_id).exists()

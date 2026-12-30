@@ -1,3 +1,4 @@
+import sqlite3
 import time
 
 import pytest
@@ -27,12 +28,17 @@ def client(settings, services):
         yield client
 
 
-def upload(client, data, name="report.pdf"):
-    doc_id = client.post("/documents", files={"file": (name, data)}).json()["id"]
+def wait_until_processed(client, doc_id):
     for _ in range(200):
         if client.get(f"/documents/{doc_id}").json()["status"] in ("ready", "failed"):
-            break
+            return
         time.sleep(0.02)
+    raise TimeoutError(doc_id)
+
+
+def upload(client, data, name="report.pdf"):
+    doc_id = client.post("/documents", files={"file": (name, data)}).json()["id"]
+    wait_until_processed(client, doc_id)
     return doc_id
 
 
@@ -68,13 +74,26 @@ def test_delete_leaves_nothing_behind(client, services, make_pdf):
     assert not services.folder(doc_id).exists()
 
 
-def test_deleted_while_processing_leaves_nothing_behind(services, make_pdf):
+@pytest.mark.parametrize("moment", ["while parsing", "while indexing"])
+def test_deleted_while_processing_leaves_nothing_behind(services, make_pdf, moment):
     services.store.add_document(Document(id="d1", name="a", sha256="a", kind="pdf"))
     folder = services.folder("d1")
     folder.mkdir(parents=True)
     (folder / "source").write_bytes(make_pdf("Revenue"))
-    add = services.index.add
-    services.index.add = lambda *args: (services.delete("d1"), add(*args))
-    services.process("d1")
+    owner, name = (services.parser, "parse") if moment == "while parsing" else (services.index, "add")
+    original = getattr(owner, name)
+
+    def delete_first(*args, **options):
+        result = original(*args, **options) if name == "parse" else None
+        services.delete("d1")
+        (folder / "crops").mkdir(parents=True)  # a crop written just after the deletion
+        return result or original(*args, **options)
+
+    setattr(owner, name, delete_first)
+    try:
+        services.process("d1")
+    except sqlite3.IntegrityError:
+        pass  # the worker ignores errors of deleted documents
     assert services.index.count() == 0
     assert services.store.get_element("d1-1") is None
+    assert not folder.exists()
