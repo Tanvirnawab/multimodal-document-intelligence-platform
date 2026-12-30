@@ -5,7 +5,7 @@ from extraction.structure import SectionTracker, find_labels, parse_label
 
 @pytest.mark.parametrize("caption, label", [
     ("Table 12: Revenue", "table 12"), ("Fig. 3a Growth", "figure 3a"), ("FIGURE 2.1 – Map", "figure 2.1"),
-    ("Table IV. Results", "table iv"), ("Revenue in Table 4", ""), ("Notable 5 items", ""), ("", ""),
+    ("Table IV. Results", "table iv"), ("Table A-4a. Dispersion", "table a-4a"), ("Table A-1. Income", "table a-1"), ("Revenue in Table 4", ""), ("Notable 5 items", ""), ("", ""),
 ])
 def test_parse_label(caption, label):
     assert parse_label(caption) == label

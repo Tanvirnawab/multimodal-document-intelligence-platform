@@ -1,6 +1,6 @@
 import re
 
-_LABEL = r"\b(table|figure|fig|chart|exhibit|diagram)\b\.?\s*((?:\d+(?:[.\-]\d+)*[a-z]?|[ivx]+)\b)"
+_LABEL = r"\b(table|figure|fig|chart|exhibit|diagram)\b\.?\s*((?:(?:[a-z]-?)?\d+(?:[.\-]\d+)*[a-z]?|[ivx]+)\b)"
 _NUMBERED = re.compile(r"^(\d{1,2}(?:\.\d+)*)\.?\s+\S")
 
 

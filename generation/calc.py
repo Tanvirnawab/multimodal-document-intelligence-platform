@@ -40,7 +40,7 @@ class CalcResult(BaseModel):
 
 def parse_number(text: str) -> Decimal | None:
     """Parse a printed number. Anything ambiguous, such as a footnote mark, gives None."""
-    text = _CURRENCY.sub("", text.replace("−", "-").replace("–", "-").strip())
+    text = _CURRENCY.sub("", text.replace("−", "-").replace("–", "-").strip().strip("*"))  # "*" marks significance
     negative = False
     if match := re.fullmatch(r"\((.+?)\)\s*%?", text):
         negative, text = True, match.group(1)

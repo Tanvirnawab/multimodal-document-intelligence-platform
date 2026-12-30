@@ -25,7 +25,7 @@ def test_cell_scores_need_the_right_position():
 
 def test_ranking_metrics():
     gold, ranked = {"a", "b"}, ["x", "a", "y", "b"]
-    assert metrics.recall_at_k(gold, ranked, 3) == 0.5
+    assert metrics.recall_at_k([{"a"}, {"b"}], ranked, 3) == 0.5
     assert metrics.precision_at_k(gold, ranked, 4) == 0.5
     assert metrics.mrr(gold, ranked) == 0.5
     assert metrics.mrr(gold, ["x"]) == 0
@@ -44,8 +44,15 @@ def test_answer_correct(expected, answer, correct):
 
 
 def test_citation_scores():
-    assert metrics.citation_scores({"a", "b"}, {"a", "c"}) == (0.5, 0.5)
-    assert metrics.citation_scores({"a"}, set()) == (0, 0)
+    assert metrics.citation_scores([{"a"}, {"b"}], {"a", "c"}) == (0.5, 0.5)
+    assert metrics.citation_scores([{"a", "b"}], {"a"}) == (1, 1)
+    assert metrics.citation_scores([{"a"}], set()) == (0, 0)
+
+
+def test_alternative_pages_count_once_per_document():
+    question = {"docs": ["x", "y"], "gold_pages": ["x:1", "x:2", "y:5"]}
+    assert metrics.gold_groups(question) == [{"x:1"}, {"x:2"}, {"y:5"}]
+    assert metrics.gold_groups(question | {"any_page": True}) == [{"x:1", "x:2"}, {"y:5"}]
 
 
 def test_generation_is_repeatable_and_hides_chart_values(tmp_path):

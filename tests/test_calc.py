@@ -19,13 +19,13 @@ def calc(operation, *cells):
 
 @pytest.mark.parametrize("text, value", [
     ("(1,234)", "-1234"), ("$4.2", "4.2"), ("12.5%", "12.5"), ("(3.1)%", "-3.1"), ("−7", "-7"), ("$ (50)", "-50"),
-    ("($50)", "-50"), ("US$ 1,000,000", "1000000"), (".5", "0.5"),
+    ("($50)", "-50"), ("US$ 1,000,000", "1000000"), (".5", "0.5"), ("*–14.1", "-14.1"), ("4,200*", "4200"),
 ])
 def test_parse_number(text, value):
     assert parse_number(text) == Decimal(value)
 
 
-@pytest.mark.parametrize("text", ["", "-", "—", "n/a", "4,200(1)", "4,200*", "1,23", "2023 est", "$", "."])
+@pytest.mark.parametrize("text", ["", "-", "—", "n/a", "4,200(1)", "1,23", "2023 est", "$", "."])
 def test_unclear_numbers_are_not_guessed(text):
     assert parse_number(text) is None
 
