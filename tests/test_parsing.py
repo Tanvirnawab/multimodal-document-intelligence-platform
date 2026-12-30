@@ -133,10 +133,10 @@ def test_charts_have_crops_captions_and_labels(mixed):
 
 @pytest.mark.models
 def test_search_models_agree_with_their_settings():
-    from app.settings import Settings
+    from app.settings import ROOT, Settings
     from embeddings.models import LocalEncoder, Reranker
 
-    settings = Settings(_env_file=None)
+    settings = Settings(_env_file=ROOT / "configs/default.env")
     encoder = LocalEncoder(settings)
     assert len(encoder.query("revenue")) == encoder.text_size
     assert len(encoder.image_query("a bar chart")) == encoder.image_size

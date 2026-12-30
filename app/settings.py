@@ -6,23 +6,24 @@ ROOT = Path(__file__).resolve().parent.parent
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=ROOT / ".env", extra="ignore")
+    """Fields without a default get it from configs/default.env. The second file wins, and the environment beats both."""
+    model_config = SettingsConfigDict(env_file=(ROOT / "configs" / "default.env", ROOT / ".env"), extra="ignore")
 
     data_dir: Path = ROOT / "data"
     qdrant_url: str = ""  # empty means embedded Qdrant inside data_dir
     api_access_key: str = ""
 
-    max_upload_mb: int = 100
-    max_unpacked_mb: int = 500
-    max_pages: int = 500
+    max_upload_mb: int
+    max_unpacked_mb: int
+    max_pages: int
 
-    llm_provider: str = "google_genai"  # any provider supported by LangChain's init_chat_model
-    llm_model: str = "gemini-3.8-flash"
-    llm_fallback_model: str = "gemini-3.5-flash-lite"
+    llm_provider: str
+    llm_model: str
+    llm_fallback_model: str
     google_api_key: str = ""
-    max_input_tokens: int = 100_000
+    max_input_tokens: int
     llm_cache: bool = False  # evaluation only: cached answers outlive deleted documents
 
-    text_model: str = "BAAI/bge-small-en-v1.5"
-    image_model: str = "clip-ViT-B-32"
-    reranker_model: str = "BAAI/bge-reranker-base"
+    text_model: str
+    image_model: str
+    reranker_model: str

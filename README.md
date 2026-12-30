@@ -20,7 +20,7 @@ cp .env.example .env    # then set GOOGLE_API_KEY
 docker compose up --build
 ```
 
-Open http://localhost:8501. The first document takes longer because the local models are downloaded once.
+Open http://localhost:8501. The first document takes longer because the local models are downloaded once. If a port is taken, set `UI_PORT` or `API_PORT` in `.env`.
 
 > **Privacy:** on Gemini's free tier, Google may use submitted content to improve its products. Use a paid key for private documents. Parsing, search and OCR always run on your machine; questions and the evidence for them are sent to Gemini.
 
@@ -55,7 +55,7 @@ More detail is in [docs/architecture.md](docs/architecture.md).
 
 ## Configuration
 
-Settings come from environment variables or `.env`; every option is in [app/settings.py](app/settings.py). `LLM_PROVIDER` accepts any provider supported by LangChain's `init_chat_model`. Install that provider's package and set its own API key variable.
+Defaults for models and limits are in [configs/default.env](configs/default.env). Override them in `.env` or with environment variables; every option is listed in [app/settings.py](app/settings.py). `LLM_PROVIDER` accepts any provider supported by LangChain's `init_chat_model`. Install that provider's package and set its own API key variable.
 
 The API has no user accounts. It binds to localhost. Set `API_ACCESS_KEY` before exposing it to a network.
 
