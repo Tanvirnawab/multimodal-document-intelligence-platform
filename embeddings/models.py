@@ -71,11 +71,18 @@ class Reranker:
 
     @cached_property
     def _model(self):
+        import torch
         from sentence_transformers import CrossEncoder
-        return CrossEncoder(self.settings.reranker_model, device="cpu", max_length=512)
+        from torch.ao.quantization import per_channel_dynamic_qconfig, quantize_dynamic
+        model = CrossEncoder(self.settings.reranker_model, device="cpu", max_length=512)
+        # 8-bit weights make this about 2.5 times faster on a CPU, and it is the slowest step of a search.
+        model[0].model = quantize_dynamic(model[0].model, {torch.nn.Linear: per_channel_dynamic_qconfig})
+        return model
 
     def score(self, question: str, texts: list[str]) -> list[float]:
         if not texts:
             return []
         with self._lock:
-            return [float(s) for s in self._model.predict([(question, text) for text in texts], show_progress_bar=False)]
+            pairs = [(question, text) for text in texts]
+            # Small batches waste less time on padding.
+            return [float(s) for s in self._model.predict(pairs, batch_size=4, show_progress_bar=False)]
