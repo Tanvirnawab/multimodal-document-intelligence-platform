@@ -6,7 +6,7 @@ from retrieval.index import VectorIndex, make_chunks
 from retrieval.query import Query, analyse
 
 CANDIDATES = 24
-STRONG_IMAGE = 0.28  # CLIP text-to-image cosine; unrelated pairs usually stay below about 0.2
+STRONG_IMAGE = 0.35  # CLIP text-to-image cosine; on the tuning set, unrelated charts scored up to 0.33
 
 
 class Hit(BaseModel):
@@ -60,7 +60,7 @@ class Retriever:
         fused = [key for key, _ in rrf(list(rankings.values()))][:CANDIDATES]
 
         reserved = [c.key for c in required]
-        if found["image"]:
+        if found["image"] and found["image"][0][1] >= STRONG_IMAGE:
             reserved.append(found["image"][0][0].key)
         keys = list(dict.fromkeys(reserved + fused))
         if self.reranker:
