@@ -235,7 +235,7 @@ def main() -> None:
             if options.split == "test":
                 save("extraction.json", result)
             return
-        baseline = Baseline(documents, services.index.encoder, LLM(services.settings), services.settings.tesseract_cmd)
+        baseline = Baseline(documents, services.index.encoder, LLM(services.settings))
         if options.step == "retrieval":
             result = retrieval(questions, searchers(services, baseline))
             if options.split == "test":

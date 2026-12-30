@@ -1,9 +1,12 @@
-import subprocess
+"""OCR with RapidOCR, which runs the PaddleOCR models on ONNX Runtime."""
+import threading
+from functools import lru_cache
 from pathlib import Path
 
 import pymupdf
 
 MIN_CHARACTERS = 30
+_lock = threading.Lock()
 
 
 def needs_ocr(page: pymupdf.Page) -> bool:
@@ -13,8 +16,13 @@ def needs_ocr(page: pymupdf.Page) -> bool:
     return bool(page.get_images() or page.get_drawings())
 
 
-def ocr_image(path: Path, command: str = "tesseract") -> str:
+@lru_cache(maxsize=1)
+def _engine():
+    from rapidocr import RapidOCR  # slow import
+    return RapidOCR()
+
+
+def ocr_image(path: Path) -> str:
     """Text found in an image, or an empty string."""
-    result = subprocess.run([command, str(path), "stdout", "--psm", "11", "-l", "eng"],
-                            capture_output=True, timeout=120)
-    return " ".join(result.stdout.decode("utf-8", "replace").split()) if result.returncode == 0 else ""
+    with _lock:
+        return " ".join(_engine()(str(path)).txts or ())

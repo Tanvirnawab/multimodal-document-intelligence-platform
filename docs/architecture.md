@@ -12,7 +12,7 @@ Boxes are in PDF points on the page as displayed, measured from the top left. Th
 | Qdrant | One point per chunk, with a text vector and, for visuals, an image vector |
 | Files | The original, the PDF used for viewing, and crops |
 
-A chunk never crosses a section or page, so each citation has one page. Parts of a long table share a key and count as one search result.
+Every chunk starts with the document title, because similar reports contain nearly identical tables. A chunk never crosses a section or page, so each citation has one page. Parts of a long table share a key and count as one search result.
 
 ## Processing
 
@@ -43,7 +43,7 @@ Document text is untrusted. The prompt says so, and the model has no tools, so i
 |---|---|
 | Docling | Layout, reading order, table structure, picture classification |
 | PyMuPDF | Page images, crops, scan detection |
-| Tesseract | Text on scanned pages and inside visuals |
+| RapidOCR | PaddleOCR models on ONNX Runtime, for scanned pages and text inside visuals |
 | Sentence Transformers | BGE text embeddings, CLIP image embeddings, BGE reranker |
 | Qdrant | Vector search with filters |
 | LangChain | Model access and provider switching only |

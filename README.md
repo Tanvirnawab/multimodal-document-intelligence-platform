@@ -26,7 +26,7 @@ Open http://localhost:8501. The first document takes longer because the local mo
 
 ### Without Docker
 
-Requires Python 3.11 and [Tesseract](https://tesseract-ocr.github.io/). LibreOffice is optional and gives DOCX files real page numbers.
+Requires Python 3.11. LibreOffice is optional and gives DOCX files real page numbers.
 
 ```bash
 python -m venv .venv
@@ -40,7 +40,7 @@ streamlit run frontend/ui.py    # in a second terminal
 ## How it works
 
 ```
-Upload -> validate -> Docling + Tesseract -> typed elements (text, table, chart, diagram, image)
+Upload -> validate -> Docling + RapidOCR -> typed elements (text, table, chart, diagram, image)
                                                  |                         |
                                       SQLite + keyword index      Qdrant text and image vectors
                                                  |                         |

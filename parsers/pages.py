@@ -8,7 +8,7 @@ from pathlib import Path
 import pymupdf
 from PIL import Image, ImageDraw, ImageSequence
 
-from app.models import BBox
+from app.models import BBox, Element
 
 
 def docx_to_pdf(source: Path, target: Path) -> Path | None:
@@ -42,6 +42,17 @@ def viewable_pdf(folder: Path, kind: str) -> Path | None:
     if view.exists():
         return view
     return image_to_pdf(source, view) if kind == "image" else docx_to_pdf(source, view)
+
+
+def document_title(name: str, pdf_path: Path | None, elements: list[Element]) -> str:
+    """File name plus the title from the PDF metadata or the first heading. Prefixed to everything that is indexed."""
+    title = ""
+    if pdf_path:
+        with pymupdf.open(pdf_path, filetype="pdf") as pdf:
+            title = (pdf.metadata.get("title") or "").strip()
+    if len(title.split()) < 2 or title.lower().startswith(("microsoft word", "untitled")):
+        title = next((e.text for e in elements if e.type == "heading"), "")
+    return " - ".join(filter(None, [Path(name).stem, title]))[:150]
 
 
 def _render(page: pymupdf.Page, dpi: int) -> tuple[Image.Image, float]:

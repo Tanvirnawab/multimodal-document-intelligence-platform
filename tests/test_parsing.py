@@ -6,7 +6,7 @@ import pytest
 from app.models import VISUAL_TYPES
 from evaluation.make_docs import COMPANIES, build_pdf, facts, scan, tables
 from extraction.tables import grid
-from ocr.tesseract import needs_ocr
+from ocr.engine import needs_ocr
 from parsers.document import DocumentParser, _Reader
 from tests.test_tables import make_table
 
@@ -20,7 +20,7 @@ def test_scan_detection(make_pdf):
         assert not needs_ocr(pdf.new_page())  # blank
 
 
-def test_failed_page_is_reported_and_the_rest_is_kept(settings, tmp_path, make_pdf, monkeypatch):
+def test_failed_page_is_reported_and_the_rest_is_kept(tmp_path, make_pdf, monkeypatch):
     (tmp_path / "source").write_bytes(make_pdf(*["Enough embedded text to skip character recognition"] * 3))
     read = []
 
@@ -32,21 +32,21 @@ def test_failed_page_is_reported_and_the_rest_is_kept(settings, tmp_path, make_p
     monkeypatch.setattr(DocumentParser, "_convert", convert)
     monkeypatch.setattr("parsers.document._Reader.read", lambda *args: None)
     progress = []
-    _, errors = DocumentParser(settings).parse("d", tmp_path / "source", tmp_path, True, lambda *a: progress.append(a))
+    _, errors = DocumentParser().parse("d", tmp_path / "source", tmp_path, True, lambda *a: progress.append(a))
     assert errors == {"2": "page 2 is damaged"}
     assert read == [(1, 1), (3, 3)] and progress == [(3, 3)]
 
 
-def test_unreadable_document_fails(settings, tmp_path, make_pdf, monkeypatch):
+def test_unreadable_document_fails(tmp_path, make_pdf, monkeypatch):
     (tmp_path / "source").write_bytes(make_pdf("a"))
     monkeypatch.setattr(DocumentParser, "_convert", lambda *a: (_ for _ in ()).throw(ValueError("broken")))
     with pytest.raises(ValueError, match="No page could be read.*broken"):
-        DocumentParser(settings).parse("d", tmp_path / "source", tmp_path, True, lambda *a: None)
+        DocumentParser().parse("d", tmp_path / "source", tmp_path, True, lambda *a: None)
 
 
 def assemble(tmp_path, *items):
     """Run caption matching on (type, text) items of one page. Tables and visuals have no caption yet."""
-    reader = _Reader("d", tmp_path, "tesseract")
+    reader = _Reader("d", tmp_path)
     for kind, text in items:
         table = make_table([["a", "b"], ["c", "1"]]) if kind == "table" else None
         reader._add(kind, 1, (0, 0, 9, 9), text=text, table=table)
@@ -85,8 +85,6 @@ def test_prose_that_mentions_a_table_is_not_a_caption(tmp_path):
 @pytest.fixture(scope="module")
 def mixed(tmp_path_factory):
     """A report whose first page is scanned and whose other pages are digital, parsed with the real models."""
-    from app.settings import Settings
-
     folder = tmp_path_factory.mktemp("mixed")
     company = COMPANIES["tuning"][0]
     data, places = build_pdf(company, facts(company))
@@ -94,7 +92,7 @@ def mixed(tmp_path_factory):
         digital.delete_page(0)
         digital.insert_pdf(scanned, from_page=0, to_page=0, start_at=0)
         digital.save(folder / "source")
-    elements, errors = DocumentParser(Settings(_env_file=None)).parse("d", folder / "source", folder, True, lambda *a: None)
+    elements, errors = DocumentParser().parse("d", folder / "source", folder, True, lambda *a: None)
     yield company, places, elements, errors, folder
     shutil.rmtree(folder, ignore_errors=True)
 

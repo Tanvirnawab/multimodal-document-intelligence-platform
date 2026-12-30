@@ -26,4 +26,3 @@ class Settings(BaseSettings):
     text_model: str = "BAAI/bge-small-en-v1.5"
     image_model: str = "clip-ViT-B-32"
     reranker_model: str = "BAAI/bge-reranker-base"
-    tesseract_cmd: str = "tesseract"

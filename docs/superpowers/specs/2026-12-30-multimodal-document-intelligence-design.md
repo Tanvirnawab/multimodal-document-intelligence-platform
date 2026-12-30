@@ -91,7 +91,7 @@ These are top-level Python packages, matching the requested structure.
 ### Technology
 
 - **Parsing:** Docling for layout and tables; PyMuPDF for page rendering, crops and highlights.
-- **OCR:** Tesseract, chosen over PaddleOCR to avoid a second deep-learning framework. **[call]**
+- **OCR:** RapidOCR, which runs the PaddleOCR models on ONNX Runtime. This replaced Tesseract during phase 9: on scanned tuning tables cell F1 rose from 0.12-0.5 to 0.93-1.0, with equal accuracy on running text. **[call]**
 - **Text embeddings:** `BAAI/bge-small-en-v1.5`. **[call]**
 - **Image embeddings:** `clip-ViT-B-32` through Sentence Transformers. **[call]**
 - **Reranker:** `BAAI/bge-reranker-base`. **[call]**

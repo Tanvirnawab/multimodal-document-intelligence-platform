@@ -9,7 +9,7 @@ from app.models import Chunk
 from embeddings.models import Encoder
 from generation.answer import ModelAnswer
 from multimodal.llm import LLM
-from ocr.tesseract import needs_ocr, ocr_image
+from ocr.engine import needs_ocr, ocr_image
 
 SIZE, OVERLAP = 1000, 200
 PROMPT = """Answer the question using only the numbered evidence. Cite it inline as [1] and list the numbers in `citations`.
@@ -23,25 +23,25 @@ Evidence:
 """
 
 
-def page_texts(path: Path, tesseract: str) -> list[str]:
+def page_texts(path: Path) -> list[str]:
     texts = []
     with pymupdf.open(path) as pdf, tempfile.TemporaryDirectory() as folder:
         for page in pdf:
             if needs_ocr(page):  # scans get OCR, so the comparison is about structure and not missing text
                 image = Path(folder) / f"{page.number}.png"
                 page.get_pixmap(dpi=200).save(image)
-                texts.append(ocr_image(image, tesseract))
+                texts.append(ocr_image(image))
             else:
                 texts.append(page.get_text())
     return texts
 
 
 class Baseline:
-    def __init__(self, documents: dict[str, Path], encoder: Encoder, llm: LLM, tesseract: str = "tesseract"):
+    def __init__(self, documents: dict[str, Path], encoder: Encoder, llm: LLM):
         self.encoder, self.llm = encoder, llm
         self.chunks = []
         for doc_id, path in documents.items():
-            for page, text in enumerate(page_texts(path, tesseract), start=1):
+            for page, text in enumerate(page_texts(path), start=1):
                 for start in range(0, max(1, len(text) - OVERLAP), SIZE - OVERLAP):
                     if body := text[start:start + SIZE].strip():
                         self.chunks.append(Chunk(id=f"{doc_id}-{page}-{start}", doc_id=doc_id, type="text", page=page,

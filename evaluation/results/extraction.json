@@ -1,0 +1,9 @@
+{
+  "ocr_pages": 2,
+  "cer": 0.0,
+  "wer": 0.0,
+  "tables": 12,
+  "cell_precision": 0.8199404761904762,
+  "cell_recall": 0.81875,
+  "cell_f1": 0.8193247126436782
+}

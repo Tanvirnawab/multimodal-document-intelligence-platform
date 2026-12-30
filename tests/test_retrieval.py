@@ -54,6 +54,11 @@ def test_strong_image_match_survives_a_low_text_score(retriever):
     assert "chart" in scores and scores["chart"] < min(s for key, s in scores.items() if key != "chart")
 
 
+def test_weak_image_matches_do_not_crowd_out_text(retriever):
+    hits = retriever.search("which paragraph covers filler", ["d1"], k=20)
+    assert all("image" not in hit.sources for hit in hits)
+
+
 def test_every_selected_document_is_represented(retriever):
     hits = retriever.search("filler revenue paragraph", ["d1", "d2"], k=4)
     assert {hit.chunk.doc_id for hit in hits} == {"d1", "d2"}

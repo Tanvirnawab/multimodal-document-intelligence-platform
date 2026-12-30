@@ -10,7 +10,7 @@ from embeddings.models import Encoder, LocalEncoder, Reranker
 from generation.answer import Answerer
 from generation.reports import Reports
 from multimodal.llm import LLM
-from parsers.pages import viewable_pdf
+from parsers.pages import document_title, viewable_pdf
 from retrieval.index import VectorIndex, make_chunks
 from retrieval.search import Retriever
 
@@ -41,7 +41,7 @@ class Services:
     def parser(self):
         if self._parser is None:
             from parsers.document import DocumentParser  # Docling takes seconds to import
-            self._parser = DocumentParser(self.settings)
+            self._parser = DocumentParser()
         return self._parser
 
     def process(self, doc_id: str) -> None:
@@ -67,7 +67,9 @@ class Services:
             on_page=lambda done, total: store.update_document(doc_id, pages_done=done, pages=total))
         store.update_document(doc_id, page_errors=page_errors)
         store.save_elements(elements)
-        chunks = make_chunks(elements)
+        title = document_title(doc.name, pdf, elements)
+        store.update_document(doc_id, title=title)
+        chunks = make_chunks(elements, title)
         store.add_chunks(chunks)
         self.index.add(chunks, {e.id: self.crop_path(e) for e in elements if e.crop and e.type in VISUAL_TYPES})
 

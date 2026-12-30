@@ -22,13 +22,16 @@ def _split(text: str, limit: int) -> list[str]:
     return parts + [current] if current else parts
 
 
-def make_chunks(elements: list[Element]) -> list[Chunk]:
-    """Text is merged up to MAX_CHARS inside one section and page. Tables and visuals stay separate."""
+def make_chunks(elements: list[Element], title: str = "") -> list[Chunk]:
+    """Text is merged up to MAX_CHARS inside one section and page. Tables and visuals stay separate.
+
+    Every chunk starts with the document title, because similar reports contain nearly identical tables.
+    """
     result: list[Chunk] = []
     group: list[Element] = []
 
     def add(element: Element, ids: list[str], body: str) -> None:
-        text = "\n".join(filter(None, [" > ".join(element.section), body]))
+        text = "\n".join(filter(None, [" > ".join(filter(None, [title, *element.section])), body]))
         result.append(Chunk(id=str(uuid.uuid4()), doc_id=element.doc_id, type=element.type, page=element.page,
                             element_ids=ids, text=text))
 

@@ -9,15 +9,14 @@ from pathlib import Path
 
 import pymupdf
 from docling.datamodel.base_models import ConversionStatus, DocumentStream, InputFormat
-from docling.datamodel.pipeline_options import OcrMode, PdfPipelineOptions, TesseractCliOcrOptions
+from docling.datamodel.pipeline_options import OcrMode, PdfPipelineOptions, RapidOcrOptions
 from docling.document_converter import DocumentConverter, PdfFormatOption, WordFormatOption
 from docling_core.types.doc import PictureItem, SectionHeaderItem, TableItem, TextItem, TitleItem
 
 from app.models import VISUAL_TYPES, Element
-from app.settings import Settings
 from extraction.structure import SectionTracker, parse_label
 from extraction.tables import find_unit, from_docling
-from ocr.tesseract import needs_ocr, ocr_image
+from ocr.engine import needs_ocr, ocr_image
 from parsers.pages import crop
 
 log = logging.getLogger(__name__)
@@ -43,15 +42,13 @@ def visual_type(picture: PictureItem) -> str | None:
 
 
 class DocumentParser:
-    def __init__(self, settings: Settings):
-        self.settings = settings
+    def __init__(self):
         self._converter = lru_cache(maxsize=2)(self._create_converter)
 
     def _create_converter(self, scanned: bool) -> DocumentConverter:
         options = PdfPipelineOptions(do_ocr=scanned, do_picture_classification=True)
         if scanned:
-            options.ocr_options = TesseractCliOcrOptions(lang=["eng"], tesseract_cmd=self.settings.tesseract_cmd,
-                                                         mode=OcrMode.FULL_PAGE)
+            options.ocr_options = RapidOcrOptions(lang=["en"], mode=OcrMode.FULL_PAGE)
         return DocumentConverter(
             allowed_formats=[InputFormat.PDF, InputFormat.DOCX],
             format_options={InputFormat.PDF: PdfFormatOption(pipeline_options=options),
@@ -60,7 +57,7 @@ class DocumentParser:
     def parse(self, doc_id: str, source: Path, crops_dir: Path, paginated: bool,
               on_page: Callable[[int, int], None]) -> tuple[list[Element], dict[str, str]]:
         """Elements in reading order, and an error message for each page that could not be read."""
-        reader = _Reader(doc_id, crops_dir, self.settings.tesseract_cmd)
+        reader = _Reader(doc_id, crops_dir)
         if not paginated:
             reader.read(self._convert(source, "document.docx", scanned=False), None)
             return reader.finish(), {}
@@ -104,8 +101,8 @@ class DocumentParser:
 class _Reader:
     """Turns Docling documents into elements. Captions and sections are resolved once all batches are read."""
 
-    def __init__(self, doc_id: str, crops_dir: Path, tesseract: str):
-        self.doc_id, self.crops_dir, self.tesseract = doc_id, crops_dir, tesseract
+    def __init__(self, doc_id: str, crops_dir: Path):
+        self.doc_id, self.crops_dir = doc_id, crops_dir
         self.elements: list[Element] = []
         self.levels: dict[str, int] = {}  # heading levels by element ID
 
@@ -145,7 +142,7 @@ class _Reader:
             if kind in VISUAL_TYPES:
                 if element.crop is None:
                     return  # too small to carry information
-                element.text = ocr_image(self.crops_dir / name, self.tesseract)
+                element.text = ocr_image(self.crops_dir / name)
         self.elements.append(element)
 
     def finish(self) -> list[Element]:

@@ -44,6 +44,8 @@ class Retriever:
             "keyword": self.store.keyword_search(query.text, 30, **filters),
             "image": self.index.search_image(query.text, 10, **filters),
         }
+        if "visual" not in query.wants:  # CLIP always returns something; ignore it unless it is a clear match
+            found["image"] = [(chunk, score) for chunk, score in found["image"] if score >= STRONG_IMAGE]
         for want, wanted_types in (("table", ("table",)), ("visual", VISUAL_TYPES)):
             allowed = [t for t in wanted_types if types is None or t in types]
             if want in query.wants and allowed:
@@ -59,9 +61,7 @@ class Retriever:
 
         reserved = [c.key for c in required]
         if found["image"]:
-            best, similarity = found["image"][0]
-            if "visual" in query.wants or similarity >= STRONG_IMAGE:
-                reserved.append(best.key)
+            reserved.append(found["image"][0][0].key)
         keys = list(dict.fromkeys(reserved + fused))
         if self.reranker:
             scores = dict(zip(keys, self.reranker.score(query.text, [chunks[key].text for key in keys])))
@@ -83,7 +83,8 @@ class Retriever:
                          and all(values is None or value in values
                                  for value, values in ((e.type, filters["type"]), (e.page, filters["page"])))]
         # shortcut: a label repeated across many documents fills the results; ask the user to pick one if that happens
-        chunks = [next(iter(make_chunks([element]))) for element in elements[:4]]
+        titles = {doc.id: doc.title for doc in self.store.list_documents()}
+        chunks = [make_chunks([element], titles.get(element.doc_id, ""))[0] for element in elements[:4]]
         if query.pages and filters["page"] is None:
             chunks += [c for c, _ in self.index.search_text(query.text, 3, **(filters | {"page": query.pages}))]
         return chunks

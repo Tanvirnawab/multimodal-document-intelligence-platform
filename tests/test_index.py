@@ -34,6 +34,11 @@ def test_text_merges_only_within_section_and_page():
     assert chunks[0].text == "A\none\ntwo"
 
 
+def test_chunks_name_their_document():
+    chunks = make_chunks([element("1", text="one"), element("t", "table", table=make_table([["a"], ["1"]]))], "Acme Report")
+    assert all(c.text.startswith("Acme Report > A\n") for c in chunks)
+
+
 def test_long_text_is_split_without_loss():
     text = " ".join(f"word{n}" for n in range(600))
     chunks = make_chunks([element("1", text=text)])

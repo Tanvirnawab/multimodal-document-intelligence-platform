@@ -56,6 +56,11 @@ def test_upload_to_cited_highlight(client, make_pdf, model):
     assert [m["role"] for m in client.get(f"/chats/{answer['chat_id']}").json()] == ["user", "assistant"]
 
 
+def test_title_is_searchable(client, services, make_pdf):
+    upload(client, make_pdf("Profit rose."), "acme-2025.pdf")
+    assert services.store.keyword_search("acme", 5)
+
+
 def test_missing_things_are_404(client, make_pdf):
     doc_id = upload(client, make_pdf("a"))
     for url in ("/documents/x", "/documents/x/elements", f"/documents/{doc_id}/pages/9/image", "/elements/x/crop", "/chats/x"):

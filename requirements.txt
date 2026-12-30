@@ -4,11 +4,13 @@ fastapi
 httpx
 langchain
 langchain-google-genai
+onnxruntime
 pillow
 pydantic-settings
 pymupdf
 python-multipart
 qdrant-client
+rapidocr
 sentence-transformers
 streamlit
 uvicorn

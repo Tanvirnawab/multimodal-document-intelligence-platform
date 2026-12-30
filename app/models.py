@@ -50,6 +50,7 @@ class Document(BaseModel):
     error: str = ""
     page_errors: dict[str, str] = {}
     paginated: bool = True
+    title: str = ""
 
 
 class Chunk(BaseModel):
