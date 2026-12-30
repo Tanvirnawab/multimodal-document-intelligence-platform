@@ -1,0 +1,14 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+docling
+fastapi
+httpx
+langchain
+langchain-google-genai
+pillow
+pydantic-settings
+pymupdf
+python-multipart
+qdrant-client
+sentence-transformers
+streamlit
+uvicorn
