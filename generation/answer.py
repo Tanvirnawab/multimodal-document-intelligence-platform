@@ -201,6 +201,11 @@ class Answerer:
             return "".join(f"[{n}]" for n in valid)
 
         template = re.sub(r"\[\d+(?:\s*,\s*\d+)*\]", keep_valid, reply.answer)
+        for calculation in reply.calculations:
+            # "{calc1}%" after a ratio means a percentage; 0.16 shown as "0.16%" would be wrong by a factor of 100.
+            if calculation.operation == "ratio" and re.search(
+                    re.escape(f"{{{calculation.id}}}") + r"\s*(?:%|percent\b)", f"{template} {reply.short_answer}"):
+                calculation.operation = "percent_of"
         results = [compute(calculation, tables) for calculation in reply.calculations]
         text, short = template, reply.short_answer
         for result in results:

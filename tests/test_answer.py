@@ -171,3 +171,13 @@ def test_document_text_cannot_break_the_prompt(ask, services, model):
     services.store.update_document("d2", name="{evil}.pdf")
     ask("dividends {question} {0}", {"answer": "12 cents [1]."}, doc_ids=["d2"])
     assert "{evil}.pdf" in model.calls[0][0]["text"]
+
+
+@pytest.mark.parametrize("written", ["{calc1}%", "{calc1} percent"])
+def test_ratio_written_as_a_percentage_becomes_one(ask, written):
+    ratio = GROWTH | {"operation": "ratio"}
+    answer = ask("What share is Table 1 revenue in 2022 of 2023?", {
+        "answer": f"It is {written} [1].", "short_answer": written, "citations": [1], "calculations": [ratio]}, types=["table"])
+    assert answer.text == "It is 92.9% [1]."
+    assert answer.short_answer == "92.9%"
+    assert answer.calculations[0].operation == "percent_of"

@@ -24,8 +24,9 @@ class Calculation(BaseModel):
     id: str = Field(description="calc1, calc2, ...; used as {calc1} in the answer")
     operation: Literal["sum", "difference", "ratio", "percent_change", "percent_of", "average"]
     operands: list[CellRef] = Field(description=(
-        "Cells in order. difference: first minus second. ratio: first divided by second. "
-        "percent_change: old value, then new value. percent_of: part, then whole."))
+        "Cells in order. difference: first minus second. percent_change: old value, then new value. "
+        "percent_of: part, then whole; use it for every margin, share or rate, such as operating margin. "
+        "ratio: first divided by second; only for answers of the form 'N times'."))
 
 
 class CalcResult(BaseModel):
