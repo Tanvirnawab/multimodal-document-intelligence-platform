@@ -27,6 +27,8 @@ CHARTS = {"bar_chart", "box_plot", "line_chart", "pie_chart", "scatter_plot", "o
 DIAGRAMS = {"flow_chart", "engineering_drawing", "electrical_diagram", "cad_drawing"}
 # "Table 3: Costs" and "Table 3." start a caption; "Table 3 shows that" is prose.
 _CAPTION_START = re.compile(r"\s*[A-Za-z]+\.?\s*[\w.\-]*\w\s*([.:|–—-]|$)")
+# A caption that the layout model joined to the end of the paragraph above: "... year ended. Table 3: Costs".
+_CAPTION_AT_END = r"[.:!?]\s+((?:%s)\s+[\w.-]*\w\s*:\s*[^.!?]{1,150})$"
 DECORATION = {"icon", "logo", "bar_code", "qr_code", "signature", "stamp"}
 
 
@@ -157,6 +159,8 @@ class _Reader:
                 caption = self._caption(element, before, after, used)
                 element.caption = " ".join(e.text for e in caption)
                 used.update(e.id for e in caption)
+            if not element.caption:
+                element.caption = self._caption_at_end(element, before)
             if not element.caption and parse_label(element.text):
                 element.caption = element.text[:160]  # the crop itself contains the caption
             element.label = parse_label(element.caption)
@@ -199,3 +203,9 @@ class _Reader:
                 title = before[position + 1:position + 2] if only_label else []
                 return [before[position], *(e for e in title if not e.text.startswith("("))]
         return [e for e in after if starts_caption(e)]
+
+    @staticmethod
+    def _caption_at_end(element: Element, before: list[Element]) -> str:
+        kinds = "table" if element.type == "table" else "figure|chart|exhibit|diagram"
+        match = re.search(_CAPTION_AT_END % kinds, before[-1].text, re.IGNORECASE) if before else None
+        return match[1] if match else ""

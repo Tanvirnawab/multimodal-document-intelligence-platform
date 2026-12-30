@@ -28,6 +28,8 @@ class QuotaExhausted(ModelUnavailable):
 def _status(error: BaseException | None) -> int | None:
     """HTTP status anywhere in the exception chain; providers name the attribute differently."""
     while error is not None:
+        if "timeout" in type(error).__name__.lower():  # raised by the HTTP client, so there is no status
+            return 504
         for name in ("status_code", "code", "http_status"):
             value = getattr(error, name, None)
             if isinstance(value, int):

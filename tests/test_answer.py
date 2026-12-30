@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from PIL import Image
 
@@ -183,7 +184,8 @@ def test_ratio_written_as_a_percentage_becomes_one(ask, written):
     assert answer.calculations[0].operation == "percent_of"
 
 
-def test_timed_out_model_is_not_asked_again_before_the_fallback(ask, services):
+@pytest.mark.parametrize("timeout", [ApiError(504), httpx.ReadTimeout("The read operation timed out")])
+def test_timed_out_model_is_not_asked_again_before_the_fallback(ask, services, timeout):
     """Each timeout can take two minutes."""
-    assert ask("Table 1?", ApiError(504), {"answer": "4,200 million [1]."}).error == ""
+    assert ask("Table 1?", timeout, {"answer": "4,200 million [1]."}).error == ""
     assert services.llm.last_model == services.settings.llm_fallback_model

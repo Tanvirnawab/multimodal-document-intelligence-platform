@@ -103,6 +103,7 @@ python -m evaluation.run report
 
 - English only.
 - One document is processed at a time, on the CPU. Long reports take a while.
+- DOCX files are read through their PDF version. A very small table without borders can be read as plain text.
 - A calculation is refused, not guessed, when a table cell holds words as well as a number.
 - Small chart labels are sometimes misread by OCR. This can affect search, but not answers, which use the image.
 - A chart with no caption and no readable labels can be missed by search.

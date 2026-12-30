@@ -53,6 +53,19 @@ def assemble(tmp_path, *items):
     return reader.finish()
 
 
+def test_caption_merged_into_the_paragraph_above_is_found(tmp_path):
+    prose = "The board reviewed staffing before the year ended."
+    text, table = assemble(tmp_path, ("text", f"{prose} Table 1: Sales (in millions of euros)"), ("table", ""))
+    assert (table.label, table.caption) == ("table 1", "Table 1: Sales (in millions of euros)")
+    assert prose in text.text
+
+
+def test_mention_of_another_table_is_not_a_caption(tmp_path):
+    for prose in ("See Table 1: it lists sales. Costs follow below.", "Costs fell, as Table 2 shows.", "Compare Figure 3: Sales"):
+        table = assemble(tmp_path, ("text", prose), ("table", ""))[-1]
+        assert (table.label, table.caption) == ("", "")
+
+
 def test_label_title_and_subtitle_above_the_table(tmp_path):
     elements = assemble(
         tmp_path, ("heading", "1 Results"), ("text", "Some prose."), ("heading", "Table A-1."),
