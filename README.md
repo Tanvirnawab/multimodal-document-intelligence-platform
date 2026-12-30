@@ -31,7 +31,7 @@ Requires Python 3.11. LibreOffice is optional and gives DOCX files real page num
 ```bash
 python -m venv .venv
 .venv/Scripts/activate          # Linux and macOS: source .venv/bin/activate
-pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+pip install torch==2.16.0 torchvision==0.29.2 --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements-dev.txt
 uvicorn api.main:create_app --factory
 streamlit run frontend/ui.py    # in a second terminal

@@ -129,3 +129,16 @@ def test_charts_have_crops_captions_and_labels(mixed):
     assert orders.type == "chart" and orders.page == places["figure1"]
     assert (folder / orders.crop).exists()
     assert "Q3" in orders.text
+
+
+@pytest.mark.models
+def test_search_models_agree_with_their_settings():
+    from app.settings import Settings
+    from embeddings.models import LocalEncoder, Reranker
+
+    settings = Settings(_env_file=None)
+    encoder = LocalEncoder(settings)
+    assert len(encoder.query("revenue")) == encoder.text_size
+    assert len(encoder.image_query("a bar chart")) == encoder.image_size
+    good, bad = Reranker(settings).score("Who runs Acme?", ["Mira Colton is chief executive of Acme.", "Weather was mild."])
+    assert good > 0.8 > 0.2 > bad
