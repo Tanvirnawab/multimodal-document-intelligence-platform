@@ -9,7 +9,29 @@ Ask questions about annual reports, research papers, scans and DOCX files, and g
 
 ## Results
 
-See [evaluation/results/report.md](evaluation/results/report.md) once an evaluation has been run. It compares the platform with a text-only baseline that uses the same embedding model and the same answer model. No figures are quoted here until they come from a saved run.
+100 questions (30 text, 30 table, 30 chart, 10 cross-document), answered by the platform and by a text-only RAG baseline with the same embedding model and the same answer model, `gemini-3.5-flash-lite`:
+
+| | Baseline | Platform |
+|---|---|---|
+| Correct answers | 74% | **94%** |
+| - text | 100% | 97% |
+| - tables | 87% | 87% |
+| - charts | 30% | **97%** |
+| - cross-document | 90% | 100% |
+| Faithful to the evidence | 87% | 97% |
+| Citation precision / recall | 0.82 / 0.82 | 0.97 / 0.99 |
+| Recall@8 / MRR | 0.96 / 0.53 | 0.99 / 0.93 |
+| Median time per answer, search + model | 0.1 + 2.3 s | 6.7 + 4.6 s |
+
+How to read this:
+
+- **The gain comes from charts.** On plain text and tables the baseline is as good, and it is faster.
+- **The reports are mostly generated.** 80 questions use four generated company reports with known answers. The other 20 use two US Census Bureau reports; there the platform scored 85% and the baseline 75%.
+- **Three of the platform's six mistakes were operating margins shown as 0.16 instead of 16%.** That has since been fixed and checked on a separate tuning report. The figures above were recorded before the fix.
+- **OCR was measured on only two clean generated scans** (no character errors), so expect worse on real scans. Extracted tables matched all cells in the 12 generated tables.
+- **Faithfulness is judged by the same model that writes the answers,** which can bias it. Correctness is scored in code.
+
+Every figure is in [evaluation/results/report.md](evaluation/results/report.md), and every answer is next to it.
 
 ## Quick start
 
@@ -81,6 +103,8 @@ python -m evaluation.run report
 
 - English only.
 - One document is processed at a time, on the CPU. Long reports take a while.
+- A calculation is refused, not guessed, when a table cell holds words as well as a number.
+- Small chart labels are sometimes misread by OCR. This can affect search, but not answers, which use the image.
 - A chart with no caption and no readable labels can be missed by search.
 - Values read from a chart without printed numbers are estimates and are marked as such.
 - Tables that continue across pages are stored as one table per page.
