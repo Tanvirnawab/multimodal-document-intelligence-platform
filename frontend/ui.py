@@ -18,6 +18,12 @@ state.setdefault("messages", [])
 state.setdefault("view", None)  # {"doc_id", "page", "highlight"}
 
 
+def safe(text: str) -> str:
+    """Text from documents, the model or the user, for Markdown. Dollar signs would start LaTeX and swallow financial
+    figures. Images load by themselves, so a hostile document could use one to send evidence to another server."""
+    return text.replace("$", r"\$").replace("![", r"!\[")
+
+
 def api(method: str, path: str, **options) -> httpx.Response:
     """Call the API. Shows a message and stops the page when it cannot be reached."""
     try:
@@ -65,7 +71,7 @@ def upload_panel() -> None:
                 response = api("POST", "/documents", files={"file": (file.name, file.getvalue())})
                 if response.is_error:
                     failed = True
-                    st.error(f"{file.name}: {problem(response)}")
+                    st.error(safe(f"{file.name}: {problem(response)}"))
             if files and not failed:
                 st.rerun()
 
@@ -81,7 +87,7 @@ def progress_panel(active_ids: list[str]) -> None:
         label = f"{doc['name']}: {STATUS[doc['status']].lower()}"
         if doc["status"] == "processing" and total:
             label += ", indexing" if done >= total else f", page {done} of {total}"
-        st.progress(min(done / total, 1.0) if total else 0.0, text=label)
+        st.progress(min(done / total, 1.0) if total else 0.0, text=safe(label))
 
 
 def library() -> list[str]:
@@ -97,19 +103,19 @@ def library() -> list[str]:
             continue
         with st.container(border=True):
             ready = doc["status"] == "ready"
-            if st.checkbox(doc["name"], key=f"use-{doc['id']}", disabled=not ready, value=False):
+            if st.checkbox(safe(doc["name"]), key=f"use-{doc['id']}", disabled=not ready, value=False):
                 selected.append(doc["id"])
             if ready:
                 st.caption(f"{doc['pages']} pages" if doc["paginated"] and doc["pages"] else "Cited by section, not page")
             else:
-                st.error(f"Could not be processed: {doc['error']}")
+                st.error(safe(f"Could not be processed: {doc['error']}"))
             if doc["page_errors"]:
                 st.warning(f"Pages not read: {', '.join(doc['page_errors'])}")
             left, right = st.columns(2)
             left.button("Open", key=f"open-{doc['id']}", disabled=not ready, width="stretch",
                         on_click=open_page, args=(doc["id"], 1))
             with right.popover("Delete", width="stretch"):
-                st.write("Delete this document and everything extracted from it?")
+                st.write("Delete this document and everything extracted from it? Answers already in your chats are kept.")
                 if st.button("Delete document", key=f"delete-{doc['id']}", type="primary"):
                     api("DELETE", f"/documents/{doc['id']}")
                     if state.view and state.view["doc_id"] == doc["id"]:
@@ -124,29 +130,28 @@ def chat_list() -> None:
     st.subheader("Chats")
     st.button("New chat", icon=":material/add:", on_click=open_chat, args=(None,), width="stretch")
     for chat in api("GET", "/chats").json()[:20]:
-        st.button(chat["title"], key=f"chat-{chat['id']}", on_click=open_chat, args=(chat["id"],), width="stretch",
+        st.button(safe(chat["title"]), key=f"chat-{chat['id']}", on_click=open_chat, args=(chat["id"],), width="stretch",
                   type="secondary" if chat["id"] != state.chat_id else "primary")
 
 
 # Answers
 
 def show_answer(answer: dict, key: str) -> None:
-    # Dollar signs would otherwise start LaTeX and swallow financial figures.
-    st.markdown(answer["text"].replace("$", r"\$"))
+    st.markdown(safe(answer["text"]))
     if answer["error"]:
         st.warning(answer["error"])
     else:
         with st.expander(f"Confidence: :{CONFIDENCE[answer['confidence']]}[{answer['confidence']}]"):
             for reason in answer["reasons"]:
-                st.write(f"- {reason}")
+                st.write(safe(f"- {reason}"))
             for calc in answer["calculations"]:
                 if calc["verified"]:
-                    st.caption(f"{calc['operation'].replace('_', ' ')}: {'; '.join(calc['inputs'])} gives {calc['display']}"
-                               .replace("$", r"\$"))
+                    st.caption(safe(f"{calc['operation'].replace('_', ' ')}: {'; '.join(calc['inputs'])} gives "
+                                    f"{calc['display']}"))
     for item in answer["citations"] or (answer["evidence"] if answer["error"] else []):
         name = item["label"].capitalize() or item["type"].capitalize()
         place = f"page {item['page']}" if item["page"] else " > ".join(item["section"]) or "no page"
-        st.button(f"[{item['number']}] {name}, {place}, {item['doc_name']}", key=f"{key}-{item['number']}",
+        st.button(safe(f"[{item['number']}] {name}, {place}, {item['doc_name']}"), key=f"{key}-{item['number']}",
                   icon=":material/find_in_page:", disabled=item["page"] is None, on_click=open_page,
                   args=(item["doc_id"], item["page"], ",".join(item["element_ids"])))
 
@@ -161,7 +166,7 @@ def chat(selected: list[str]) -> None:
         for number, message in enumerate(state.messages):
             with st.chat_message(message["role"]):
                 if message["role"] == "user":
-                    st.write(message["text"].replace("$", r"\$"))
+                    st.write(safe(message["text"]))
                 else:
                     show_answer(message, f"m{number}")
     ready = any(doc["status"] == "ready" for doc in state.documents)
@@ -209,7 +214,7 @@ def page_tab(doc: dict) -> None:
         st.error(problem(response))
     else:
         note = "evidence highlighted" if state.view["highlight"] else "no highlight"
-        st.image(response.content, caption=f"{doc['name']}, page {page}, {note}", width="stretch")
+        st.image(response.content, caption=safe(f"{doc['name']}, page {page}, {note}"), width="stretch")
 
 
 def elements_tab(doc: dict, kinds: tuple[str, ...], empty: str) -> None:
@@ -243,10 +248,10 @@ def reports_tab(doc: dict) -> None:
         if "error" in summary:
             st.error(summary["error"])
         else:
-            st.write(summary["overview"].replace("$", r"\$"))
+            st.write(safe(summary["overview"]))
             for point in summary["key_points"]:
                 pages = f" (page {', '.join(map(str, point['pages']))})" if point["pages"] else ""
-                st.write(f"- {point['text']}{pages}".replace("$", r"\$"))
+                st.write(safe(f"- {point['text']}{pages}"))
     if st.button("Analyse financials", width="stretch"):
         with st.spinner("Reading the financial statements"):
             response = api("POST", f"/documents/{doc['id']}/financials")

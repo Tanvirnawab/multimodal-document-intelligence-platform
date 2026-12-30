@@ -94,6 +94,13 @@ class Store:
         with self._connect() as db:
             db.execute("DELETE FROM chunks WHERE doc_id = ?", (doc_id,))
             db.execute("DELETE FROM documents WHERE id = ?", (doc_id,))
+            # Saved answers stay, but the document text stored with them as evidence goes.
+            for row in db.execute("SELECT id, data FROM messages WHERE instr(data, ?)", (doc_id,)).fetchall():
+                data = json.loads(row["data"])
+                for item in data.get("citations", []) + data.get("evidence", []):
+                    if item["doc_id"] == doc_id:
+                        item |= {"text": "", "caption": ""}
+                db.execute("UPDATE messages SET data = ? WHERE id = ?", (json.dumps(data), row["id"]))
 
     def clear_content(self, doc_id: str) -> None:
         """Remove elements and chunks but keep the document, so it can be processed again."""

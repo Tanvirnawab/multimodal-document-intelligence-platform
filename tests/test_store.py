@@ -60,3 +60,16 @@ def test_chat_messages_round_trip(store):
     store.add_message(chat, "assistant", {"text": "4,200", "citations": []})
     assert store.list_chats()[0]["title"] == "Revenue?"
     assert [(m["role"], m["text"]) for m in store.messages(chat)] == [("user", "Revenue?"), ("assistant", "4,200")]
+
+
+def test_delete_document_removes_its_evidence_from_chats(store):
+    chat = store.add_chat("Revenue")
+    evidence = [{"doc_id": doc, "text": f"text of {doc}", "caption": f"caption of {doc}", "doc_name": doc, "page": 3}
+                for doc in ("d1", "d2")]
+    store.add_message(chat, "user", {"text": "Revenue?"})
+    store.add_message(chat, "assistant", {"text": "4,200 [1]", "citations": evidence[:1], "evidence": evidence})
+    store.delete_document("d1")
+    question, answer = store.messages(chat)
+    assert question["text"] == "Revenue?" and answer["text"] == "4,200 [1]"
+    assert "of d1" not in str(answer) and "text of d2" in str(answer)
+    assert answer["citations"][0]["page"] == 3
