@@ -2,6 +2,7 @@ import hashlib
 import secrets
 import shutil
 import sqlite3
+import threading
 import uuid
 from contextlib import asynccontextmanager
 
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None, services: Services | None = Non
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         worker.start()
+        threading.Thread(target=services.warm_up, name="warm-up", daemon=True).start()
         yield
         worker.stop(timeout=5)  # an unfinished job is still "processing" and runs again on the next start
         services.qdrant.close()

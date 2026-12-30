@@ -1,4 +1,5 @@
 import sqlite3
+import threading
 import time
 
 import pytest
@@ -59,6 +60,13 @@ def test_upload_to_cited_highlight(client, make_pdf, model):
 def test_title_is_searchable(client, services, make_pdf):
     upload(client, make_pdf("Profit rose."), "acme-2025.pdf")
     assert services.store.keyword_search("acme", 5)
+
+
+def test_search_models_load_at_startup(settings, services):
+    loaded = threading.Event()
+    services.retriever.reranker.score = lambda *args: loaded.set()
+    with TestClient(create_app(settings, services)):
+        assert loaded.wait(5)
 
 
 def test_missing_things_are_404(client, make_pdf):

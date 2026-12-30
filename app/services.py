@@ -1,3 +1,4 @@
+import logging
 import shutil
 from pathlib import Path
 
@@ -13,6 +14,8 @@ from multimodal.llm import LLM
 from parsers.pages import document_title, viewable_pdf
 from retrieval.index import VectorIndex, make_chunks
 from retrieval.search import Retriever
+
+log = logging.getLogger(__name__)
 
 
 class Services:
@@ -30,6 +33,15 @@ class Services:
         self.answerer = Answerer(self.store, self.retriever, self.llm, self.crop_path)
         self.reports = Reports(self.store, self.llm, self.answerer, settings.max_input_tokens)
         self._parser = parser
+
+    def warm_up(self) -> None:
+        """Load the search models, which takes up to a minute, before someone asks the first question."""
+        try:
+            self.index.encoder.query("warm up")
+            self.index.encoder.image_query("warm up")
+            self.retriever.reranker.score("warm up", ["warm up"])
+        except Exception:  # for example no network on the first start; the first question will try again
+            log.exception("The search models could not be loaded")
 
     def folder(self, doc_id: str) -> Path:
         return self.settings.data_dir / "documents" / doc_id
