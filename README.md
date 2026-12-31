@@ -70,17 +70,7 @@ streamlit run frontend/ui.py    # in a second terminal
 
 ## How it works
 
-```
-Upload -> validate -> Docling + RapidOCR -> typed elements (text, table, chart, diagram, image)
-                                                 |                         |
-                                      SQLite + keyword index      Qdrant text and image vectors
-                                                 |                         |
-Question -> analyse -> keyword + semantic + image search -> rank fusion -> BGE reranker
-                                                                               |
-                         text, table cells with coordinates, chart images -> Gemini
-                                                                               |
-                          check citations, compute from cells, check numbers -> answer
-```
+![On upload, a document is validated, read with Docling and RapidOCR, split into typed elements and stored in SQLite and Qdrant. On a question, both stores are searched, results are combined and reranked, Gemini answers from text, table cells and chart images, and Python checks the answer before it is shown.](docs/images/how-it-works.svg)
 
 More detail is in [docs/architecture.md](docs/architecture.md).
 
