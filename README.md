@@ -70,7 +70,7 @@ streamlit run frontend/ui.py    # in a second terminal
 
 ## How it works
 
-![On upload, a document is validated, read with Docling and RapidOCR, split into typed elements and stored in SQLite and Qdrant. On a question, both stores are searched, results are combined and reranked, Gemini answers from text, table cells and chart images, and Python checks the answer before it is shown.](docs/images/how-it-works.svg)
+![On upload, a document is validated, read with Docling and RapidOCR, split into typed elements and stored in SQLite and Qdrant. On a question, both stores are searched, results are combined and reranked, Gemini answers from text, table cells and chart images, and Python checks the answer before it is shown.](docs/images/how-it-works.png)
 
 More detail is in [docs/architecture.md](docs/architecture.md).
 
