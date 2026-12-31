@@ -77,6 +77,8 @@ def answer_correct(question: dict, answer: str) -> bool:
         expected = Decimal(str(question["answer"]))
         unit = SCALES[question.get("unit", "")]
         allowed = abs(expected) * Decimal(str(question.get("tolerance", 0.005)))
+        if (exponent := expected.as_tuple().exponent) < 0:  # a decimal reference is itself rounded
+            allowed = max(allowed, Decimal(5).scaleb(exponent - 1))
         # The sign may be carried by a word such as "fell", so magnitudes are compared.
         candidates = {abs(value * scale / unit)} | ({abs(value)} if scale == 1 else set())
         return any(abs(candidate - abs(expected)) <= allowed for candidate in candidates)

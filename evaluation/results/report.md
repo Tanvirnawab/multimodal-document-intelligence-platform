@@ -2,7 +2,7 @@
 
 Written by `python -m evaluation.run report` from the files in this folder.
 
-Independence: settings were chosen on a separate tuning report. Two changes were prompted by a problem first seen on the test set: the OCR engine (scanned tables) and combining the reranker's order with the search order. Both were then chosen and checked on the tuning report only.
+Independence: settings were chosen on a separate tuning report. Two changes were prompted by a problem first seen on the test set: the OCR engine (scanned tables) and combining the reranker's order with the search order. Both were then chosen and checked on the tuning report only. After a first full run (platform 94%, baseline 74% correct), two more problems seen on the test set were fixed: margins shown as 0.16 instead of 16%, and a scorer that rejected -0.68% when the rounded reference was -0.7%. The answers below are from a second full run, so they are not a fully independent test of the margin fix.
 
 ## Extraction
 
@@ -64,22 +64,22 @@ Answer results cover 100 questions answered by both systems with gemini-3.5-flas
 
 | | text | all | table | chart | cross |
 |---|---|---|---|---|---|
-| baseline | 1.000 | 0.740 | 0.867 | 0.300 | 0.900 |
-| multimodal | 0.967 | 0.940 | 0.867 | 0.967 | 1.000 |
+| baseline | 1.000 | 0.770 | 0.900 | 0.367 | 0.900 |
+| multimodal | 1.000 | 0.990 | 0.967 | 1.000 | 1.000 |
 
 ## Answers: faithful
 
 | | text | all | table | chart | cross |
 |---|---|---|---|---|---|
-| baseline | 1.000 | 0.870 | 1.000 | 0.600 | 0.900 |
-| multimodal | 0.967 | 0.970 | 0.933 | 1.000 | 1.000 |
+| baseline | 1.000 | 0.860 | 1.000 | 0.567 | 0.900 |
+| multimodal | 1.000 | 0.980 | 0.933 | 1.000 | 1.000 |
 
 ## Answers: citation_precision
 
 | | text | all | table | chart | cross |
 |---|---|---|---|---|---|
 | baseline | 1.000 | 0.820 | 0.900 | 0.533 | 0.900 |
-| multimodal | 0.983 | 0.965 | 0.967 | 0.950 | 0.950 |
+| multimodal | 1.000 | 0.975 | 0.967 | 0.967 | 0.950 |
 
 ## Answers: citation_recall
 
@@ -92,16 +92,16 @@ Answer results cover 100 questions answered by both systems with gemini-3.5-flas
 
 | | correct | questions |
 |---|---|---|
-| baseline, generated | 0.738 | 80 |
-| baseline, real | 0.750 | 20 |
-| multimodal, generated | 0.963 | 80 |
-| multimodal, real | 0.850 | 20 |
+| baseline, generated | 0.762 | 80 |
+| baseline, real | 0.800 | 20 |
+| multimodal, generated | 1.000 | 80 |
+| multimodal, real | 0.950 | 20 |
 
 ## Latency in seconds
 
 | | retrieval median | retrieval 95th percentile | generation median | generation 95th percentile |
 |---|---|---|---|---|
-| baseline | 0.140 | 0.623 | 2.278 | 14.083 |
-| multimodal | 6.684 | 13.879 | 4.647 | 11.912 |
+| baseline | 0.058 | 0.367 | 2.185 | 7.283 |
+| multimodal | 3.262 | 11.672 | 5.956 | 19.922 |
 
 Faithfulness is judged by the same model family that writes the answers, which can bias it.

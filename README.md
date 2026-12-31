@@ -13,21 +13,22 @@ Ask questions about annual reports, research papers, scans and DOCX files, and g
 
 | | Baseline | Platform |
 |---|---|---|
-| Correct answers | 74% | **94%** |
-| - text | 100% | 97% |
-| - tables | 87% | 87% |
-| - charts | 30% | **97%** |
+| Correct answers | 77% | **99%** |
+| - text | 100% | 100% |
+| - tables | 90% | 97% |
+| - charts | 37% | **100%** |
 | - cross-document | 90% | 100% |
-| Faithful to the evidence | 87% | 97% |
-| Citation precision / recall | 0.82 / 0.82 | 0.97 / 0.99 |
+| Faithful to the evidence | 86% | 98% |
+| Citation precision / recall | 0.82 / 0.82 | 0.98 / 0.99 |
 | Recall@8 / MRR | 0.96 / 0.53 | 0.99 / 0.93 |
-| Median time per answer, search + model | 0.1 + 2.3 s | 6.7 + 4.6 s |
+| Median time per answer, search + model | 0.1 + 2.2 s | 3.3 + 6.0 s |
 
 How to read this:
 
-- **The gain comes from charts.** On plain text and tables the baseline is as good, and it is faster.
-- **The reports are mostly generated.** 80 questions use four generated company reports with known answers. The other 20 use two US Census Bureau reports; there the platform scored 85% and the baseline 75%.
-- **Three of the platform's six mistakes were operating margins shown as 0.16 instead of 16%.** That has since been fixed and checked on a separate tuning report. The figures above were recorded before the fix.
+- **The gain comes from charts.** On plain text the baseline is as good, on tables it is close, and it is faster.
+- **The reports are mostly generated.** 80 questions use four generated company reports with known answers. The other 20 use two US Census Bureau reports; there the platform scored 95% and the baseline 80%.
+- **This is the second full run, so read 99% as optimistic.** The first run scored 94% against 74%. Three of the platform's six mistakes were operating margins shown as 0.16 instead of 16%; that was fixed and checked on a separate tuning report, then all questions were asked again. Model replies also vary between runs.
+- **Times come from one busy laptop.** The platform's median search time was 6.7 s in the first run and 3.3 s in the second.
 - **OCR was measured on only two clean generated scans** (no character errors), so expect worse on real scans. Extracted tables matched all cells in the 12 generated tables.
 - **Faithfulness is judged by the same model that writes the answers,** which can bias it. Correctness is scored in code.
 

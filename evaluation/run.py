@@ -190,7 +190,10 @@ def report(folder: Path = RESULTS) -> str:
     parts = ["# Evaluation results\n", "Written by `python -m evaluation.run report` from the files in this folder.\n",
              "Independence: settings were chosen on a separate tuning report. Two changes were prompted by a problem first "
              "seen on the test set: the OCR engine (scanned tables) and combining the reranker's order with the search "
-             "order. Both were then chosen and checked on the tuning report only.\n"]
+             "order. Both were then chosen and checked on the tuning report only. After a first full run (platform 94%, "
+             "baseline 74% correct), two more problems seen on the test set were fixed: margins shown as 0.16 instead of 16%, "
+             "and a scorer that rejected -0.68% when the rounded reference was -0.7%. The answers below are from a second "
+             "full run, so they are not a fully independent test of the margin fix.\n"]
     if (folder / "extraction.json").exists():
         parts.append(markdown_table("Extraction", {"value": json.loads((folder / "extraction.json").read_text())}))
     if (folder / "retrieval.json").exists():

@@ -38,6 +38,9 @@ def test_ranking_metrics():
     ({"answer": 12}, "13, or possibly 12", False),
     ({"answer": "Q3", "answer_type": "text"}, "In Q3.", True), ({"answer": "Q3", "answer_type": "text"}, "Q30", False),
     ({"answer": ["A & B", "A and B"], "answer_type": "text"}, "a and b", True),
+    # A more precise answer is right when it rounds to a decimal reference. Whole numbers stay strict.
+    ({"answer": -0.7, "tolerance": 0.02}, "-0.68%", True), ({"answer": -0.7, "tolerance": 0.02}, "-0.64%", False),
+    ({"answer": 1060, "tolerance": 0}, "1,060.4", False),
 ])
 def test_answer_correct(expected, answer, correct):
     assert metrics.answer_correct({"answer_type": "number"} | expected, answer) is correct
