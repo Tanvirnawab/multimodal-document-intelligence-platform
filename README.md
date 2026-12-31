@@ -7,6 +7,14 @@ Ask questions about annual reports, research papers, scans and DOCX files, and g
 - **Citations are checked.** A citation must point to evidence that was retrieved, and opens the page with that evidence highlighted.
 - **Confidence comes with reasons.** High, Medium or Low, based on checks you can read. It is a heuristic, not a probability.
 
+![The app answers "How many orders did Northwind Optics receive in Q3 2025?" with 212 and highlights the bar chart on page 5 that shows it](docs/images/chart-answer.png)
+
+*A value read from a chart. The cited chart is highlighted on its page.*
+
+![The app answers "What was Castellan Rail's operating margin in 2025?" with 12.5%, shows the calculation 342 of 2,736, and highlights the income statement on page 3](docs/images/table-answer.png)
+
+*A margin computed from the table cells of a scanned page. Both reports are generated samples.*
+
 ## Results
 
 100 questions (30 text, 30 table, 30 chart, 10 cross-document), answered by the platform and by a text-only RAG baseline with the same embedding model and the same answer model, `gemini-3.5-flash-lite`:
